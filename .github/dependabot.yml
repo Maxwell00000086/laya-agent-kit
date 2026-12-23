@@ -5,14 +5,24 @@ updates:
     schedule:
       interval: weekly
     open-pull-requests-limit: 5
-    labels: [dependencies]
+    ignore:
+      # MCP 2 requires a coordinated FastMCP migration.
+      - dependency-name: "mcp"
+        update-types: ["version-update:semver-major"]
 
   - package-ecosystem: pip
     directory: "/agent-kit"
     schedule:
       interval: weekly
     open-pull-requests-limit: 5
-    labels: [dependencies]
+    ignore:
+      # MCP 2 requires a coordinated FastMCP migration.
+      - dependency-name: "mcp"
+        update-types: ["version-update:semver-major"]
+
+      # install.py resolves the local engine and agent-kit in one pip invocation.
+      - dependency-name: "laya"
+        update-types: ["version-update:semver-major", "version-update:semver-minor", "version-update:semver-patch"]
 
   # Actions are the other half of the supply chain: a compromised action runs with the
   # workflow's token. Keep them current, and prefer pinning to a SHA for third-party ones.
@@ -20,4 +30,6 @@ updates:
     directory: "/"
     schedule:
       interval: weekly
-    labels: [dependencies, ci]
+    groups:
+      workflow-actions:
+        patterns: ["*"]
