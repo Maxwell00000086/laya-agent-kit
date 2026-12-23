@@ -10,7 +10,6 @@ Defaults to ~/laya_models, expecting laya/, laya-multilingual/, laya-typed-decis
 import json
 import os
 import sys
-import time
 
 os.environ.setdefault("TOKENIZERS_PARALLELISM", "false")
 # transformers probes for TensorFlow at import time. When TF is installed alongside torch, its
@@ -86,14 +85,14 @@ BILLING = [
     ("russian", "С меня дважды списали деньги по счёту 4411, верните деньги."),
 ]
 correct = 0
-for label, text in BILLING:
-    t = time.time()
+for case, (_, text) in enumerate(BILLING, start=1):
     a = ml.predict({"message": text}, QD)["answers"]
     hit = a["dept"]["choice"] == "billing"
     correct += hit
-    print("   %-9s dept=%-10s p=%.2f  refund=%.2f  %5.0fms  %s"
-          % (label, a["dept"]["choice"], max(a["dept"]["probabilities"].values()),
-             a["refund"]["noul"], (time.time() - t) * 1000, "OK" if hit else "<-- miss"), flush=True)
+    # Validate the scores without writing predictions or input data to CI logs.
+    if not (0 <= a["refund"]["noul"] <= 1 and 0 <= max(a["dept"]["probabilities"].values()) <= 1):
+        raise ValueError(f"Invalid score in billing case {case}")
+    print(f"   case {case}: {'OK' if hit else 'miss'}", flush=True)
 ok("multilingual billing intent >= 6/8", correct >= 6, "got %d/8" % correct)
 
 # ---------------------------------------------------------------- 3. English checkpoint contrast
